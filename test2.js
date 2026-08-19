@@ -1,0 +1,11 @@
+console.log('start');
+const { JSDOM } = require('jsdom');
+const fs = require('fs');
+const html = fs.readFileSync('billetes-monedas-chile.html', 'utf8');
+console.log('html read, len', html.length);
+const dom = new JSDOM(html, { runScripts: 'dangerously' });
+console.log('dom constructed');
+const w = dom.window;
+console.log('level', w.level, 'target', w.round && w.round.target);
+console.log('feedback el exists?', !!w.document.getElementById('feedback'));
+process.exit(0);

@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>¡Arma el Monto! - Billetes y Monedas de Chile</title>
+<style>
+  :root{
+    --bg1:#4facfe;
+    --bg2:#00f2fe;
+    --card:#ffffff;
+    --text:#2d3142;
+    --good:#2ecc71;
+    --bad:#ff6b6b;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:'Segoe UI', 'Trebuchet MS', 'Comic Sans MS', sans-serif;
+    background: linear-gradient(135deg, var(--bg1), var(--bg2));
+    background-attachment: fixed;
+    color:var(--text);
+    display:flex;
+    justify-content:center;
+    padding:16px;
+  }
+  .wrap{ width:100%; max-width:900px; }
+  h1{
+    text-align:center; color:#fff;
+    text-shadow: 2px 3px 0 rgba(0,0,0,0.15);
+    font-size:2rem; margin:6px 0 4px;
+  }
+  .subtitle{ text-align:center; color:#eafcff; margin-bottom:16px; font-size:1rem; }
+  .scoreboard{
+    display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:16px;
+  }
+  .pill{
+    background:rgba(255,255,255,0.92); border-radius:999px; padding:8px 16px;
+    font-weight:700; box-shadow:0 3px 0 rgba(0,0,0,0.1); font-size:0.9rem;
+  }
+  .pill-btn{
+    background:rgba(255,255,255,0.92); border:none; border-radius:999px; padding:8px 14px;
+    font-weight:700; box-shadow:0 3px 0 rgba(0,0,0,0.1); font-size:0.9rem; cursor:pointer;
+  }
+  .pill-btn:active{ transform:translateY(2px); box-shadow:none; }
+  .card{
+    background:var(--card); border-radius:20px; padding:20px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.15); margin-bottom:18px;
+  }
+  .target-box{ text-align:center; }
+  .target-label{ font-size:1.05rem; font-weight:600; color:#666; }
+  .target-amount{
+    font-size:2.6rem; font-weight:900; color:#1b998b;
+    margin:4px 0 8px; letter-spacing:1px;
+  }
+  .total-row{
+    display:flex; justify-content:center; align-items:center; gap:10px;
+    font-size:1.25rem; font-weight:700; flex-wrap:wrap;
+  }
+  #total-amount{ color:#e0752f; }
+  .feedback{
+    text-align:center; min-height:28px; font-weight:700; font-size:1.05rem; margin-top:8px;
+  }
+  .feedback.good{ color:var(--good); }
+  .feedback.bad{ color:#d9822b; }
+  .section-title{ font-weight:700; margin:4px 0 10px; color:#444; font-size:1.02rem; }
+  .money-grid{ display:flex; flex-wrap:wrap; gap:12px; justify-content:center; }
+  .money-btn{
+    border:none; cursor:pointer; border-radius:14px; font-weight:800; font-size:0.95rem;
+    color:#fff; padding:0; display:flex; align-items:center; justify-content:center;
+    text-align:center; box-shadow:0 4px 0 rgba(0,0,0,0.25); transition:transform 0.08s ease;
+    user-select:none; flex-direction:column;
+  }
+  .money-btn:active{ transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,0.25); }
+  .money-btn:disabled, .money-btn.disabled{
+    opacity:0.3; cursor:not-allowed; box-shadow:none; transform:none;
+  }
+  .coin{ width:76px; height:76px; border-radius:50%; border:3px solid rgba(255,255,255,0.6); }
+  .coin small{ font-size:0.62rem; font-weight:600; opacity:0.9; }
+  .bill{ width:114px; height:70px; border-radius:8px; border:3px dashed rgba(255,255,255,0.6); }
+  .bill small{ font-size:0.62rem; font-weight:600; opacity:0.9; }
+  .c10{background:radial-gradient(circle at 30% 30%, #d99a53, #a85c22);}
+  .c50{background:radial-gradient(circle at 30% 30%, #e8c25a, #b8901f);}
+  .c100{background:radial-gradient(circle at 30% 30%, #c7cdd6, #8b93a1);}
+  .c500{background:radial-gradient(circle at 30% 30%, #e3d18a, #a99a4c);}
+  .b1000{background:linear-gradient(135deg,#f06292,#c2185b);}
+  .b2000{background:linear-gradient(135deg,#9575cd,#5e35b1);}
+  .b5000{background:linear-gradient(135deg,#ffa552,#e0752f);}
+  .tray{
+    min-height:80px; display:flex; flex-wrap:wrap; gap:8px; align-content:flex-start;
+    background:#f4f7fb; border:2px dashed #c9d3e0; border-radius:14px; padding:10px;
+  }
+  .tray-item{
+    width:44px; height:44px; border-radius:50%; display:flex; align-items:center;
+    justify-content:center; color:#fff; font-weight:800; font-size:0.68rem; cursor:pointer;
+    box-shadow:0 2px 0 rgba(0,0,0,0.2);
+  }
+  .tray-item.bill-shape{ border-radius:6px; width:60px; }
+  .tray-empty{ color:#a3aebf; font-size:0.9rem; margin:auto; }
+  .actions{ display:flex; justify-content:center; gap:12px; margin-top:16px; flex-wrap:wrap; }
+  .action-btn{
+    border:none; border-radius:14px; padding:11px 20px; font-size:1rem; font-weight:800;
+    cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,0.2); transition:transform 0.08s ease; color:#fff;
+  }
+  .action-btn:active{ transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,0.2); }
+  .btn-check{ background:var(--good); }
+  .btn-clear{ background:#ff9f43; }
+  .btn-hint{ background:#5c9ded; }
+  .confetti{ position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; overflow:hidden; z-index:999; }
+  .confetti span{ position:absolute; top:-20px; font-size:1.5rem; animation: fall linear forwards; }
+  @keyframes fall{ to{ transform: translateY(110vh) rotate(360deg); opacity:0.9; } }
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,0.55); display:none;
+    align-items:center; justify-content:center; z-index:1000; padding:20px;
+  }
+  .modal-box{
+    background:#fff; border-radius:20px; padding:32px 28px; max-width:440px; text-align:center;
+    box-shadow:0 20px 40px rgba(0,0,0,0.35);
+  }
+  .modal-emoji{ font-size:3rem; margin-bottom:6px; }
+  .modal-box h2{ margin:0 0 12px; color:#1b998b; }
+  .modal-box p{ font-size:1.05rem; line-height:1.5; margin-bottom:20px; }
+  .footer-brand{
+    margin-top: 22px;
+    background: linear-gradient(135deg, #16233f, #24406b);
+    border-radius: 18px;
+    padding: 20px 20px;
+    text-align:center;
+    color:#fff;
+    box-shadow: 0 10px 22px rgba(0,0,0,0.3);
+    position:relative;
+    overflow:hidden;
+  }
+  .footer-brand::before{
+    content:'';
+    position:absolute; inset:0;
+    background-image: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px);
+    background-size: 14px 14px;
+    pointer-events:none;
+  }
+  .fb-name{ font-size:1.25rem; font-weight:800; letter-spacing:0.5px; position:relative; }
+  .fb-role{ font-size:0.92rem; opacity:0.88; margin-top:3px; position:relative; }
+  .fb-uni{ font-size:0.82rem; opacity:0.68; margin-top:8px; position:relative; }
+  @media (max-width:480px){
+    .target-amount{ font-size:2rem; }
+    .coin{ width:62px; height:62px; }
+    .bill{ width:94px; height:58px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>💰 ¡Arma el Monto!</h1>
+  <p class="subtitle">Aprende a usar billetes y monedas chilenas jugando</p>
+
+  <div class="scoreboard">
+    <div class="pill">🏅 Nivel <span id="level-num">1</span>: <span id="level-name">Representa la cifra</span></div>
+    <div class="pill">⭐ Puntaje: <span id="score-val">0</span></div>
+    <div class="pill">🔁 Ronda: <span id="round-progress">0/3</span></div>
+    <div class="pill">⏱️ <span id="timer-val">00:00</span></div>
+    <button class="pill-btn" id="sound-toggle">🔊 Sonido</button>
+    <button class="pill-btn" id="music-toggle">🎵 Música</button>
+  </div>
+
+  <div id="level-content"></div>
+
+  <div class="footer-brand">
+    <div class="fb-name">✏️ Francisco Vergara Henríquez</div>
+    <div class="fb-role">Profesor de Matemática</div>
+    <div class="fb-uni">Universidad de Valparaíso · Chile</div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay"></div>
+
+<script>
+const DENOM_INFO = [
+  {value:10,   type:'coin', cls:'c10'},
+  {value:50,   type:'coin', cls:'c50'},
+  {value:100,  type:'coin', cls:'c100'},
+  {value:500,  type:'coin', cls:'c500'},
+  {value:1000, type:'bill', cls:'b1000'},
+  {value:2000, type:'bill', cls:'b2000'},
+  {value:5000, type:'bill', cls:'b5000'},
+];
+const DENOM_VALUES = DENOM_INFO.map(d => d.value);
+
+const LEVELS = [
+  {name:'Representa la cifra'},
+  {name:'Cliente: paga la compra'},
+  {name:'Comerciante: da el vuelto'},
+  {name:'Reparte el dinero'},
+];
+const ROUNDS_PER_LEVEL = 3;
+
+const PRODUCTS = ['un helado','un cuaderno','una colación','un jugo','una empanada','un lápiz','un boleto de micro','una entrada al cine','un sándwich','una fruta'];
+
+const MOTIVATIONAL_PHRASES = [
+  '¡Excelente trabajo! Cada billete que cuentas te hace más experto con el dinero. 💪',
+  '¡Lo lograste! Practicar así te ayuda a ser súper hábil con los números. 🌟',
+  '¡Vas increíble! Sigue así, cada nivel te hace más fuerte en matemáticas. 🚀',
+  '¡Bien hecho! Contar dinero es una habilidad para toda la vida, y tú la estás dominando. 🏆',
+  '¡Genial! Te estás convirtiendo en un experto en finanzas. ¡Sigue adelante! 🎉',
+  '¡Qué bien lo hiciste! Equivocarse a veces es parte de aprender, y tú vas mejorando cada ronda. 🌈',
+];
+
+let score = 0;
+let level = 1;
+let roundsDoneInLevel = 0;
+let round = {};
+let timerSeconds = 0;
+let timerHandle = null;
+
+const fmt = (n) => '$' + n.toLocaleString('es-CL');
+const sum = (arr) => arr.reduce((a,b) => a+b, 0);
+const content = () => document.getElementById('level-content');
+
+function randMultipleOf10(min, max){
+  const steps = Math.floor((max-min)/10);
+  return min + Math.floor(Math.random()*(steps+1))*10;
+}
+
+function greedyBreakdown(amount){
+  let remaining = amount;
+  const result = {};
+  [...DENOM_VALUES].sort((a,b)=>b-a).forEach(v=>{
+    const c = Math.floor(remaining/v);
+    if(c > 0){ result[v] = c; remaining -= c*v; }
+  });
+  return result;
+}
+
+function setFeedback(msg, cls){
+  const el = document.getElementById('feedback');
+  if(el){ el.textContent = msg; el.className = 'feedback ' + (cls||''); }
+}
+
+// ================= AUDIO =================
+let soundOn = true;
+let musicOn = true;
+let audioCtx = null;
+let musicInterval = null;
+let audioUnlocked = false;
+const MUSIC_SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
+
+function getAudioCtx(){
+  if(!audioCtx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    audioCtx = new AC();
+  }
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playCoin(){
+  if(!soundOn) return;
+  const ctx = getAudioCtx(); if(!ctx) return;
+  const now = ctx.currentTime;
+  [0, 0.07].forEach((delay,i)=>{
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1600 - i*300, now+delay);
+    osc.frequency.exponentialRampToValueAtTime(750, now+delay+0.09);
+    gain.gain.setValueAtTime(0.001, now+delay);
+    gain.gain.linearRampToValueAtTime(0.16, now+delay+0.005);
+    gain.gain.exponentialRampToValueAtTime(0.001, now+delay+0.18);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now+delay);
+    osc.stop(now+delay+0.2);
+  });
+}
+
+function playBill(){
+  if(!soundOn) return;
+  const ctx = getAudioCtx(); if(!ctx) return;
+  const now = ctx.currentTime;
+  const bufferSize = Math.floor(ctx.sampleRate * 0.22);
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1 - i/bufferSize); }
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+  const bandpass = ctx.createBiquadFilter();
+  bandpass.type = 'bandpass';
+  bandpass.frequency.value = 2800;
+  bandpass.Q.value = 0.6;
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.2, now+0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, now+0.24);
+  noise.connect(bandpass).connect(gain).connect(ctx.destination);
+  noise.start(now);
+}
+
+function playFanfare(){
+  if(!soundOn) return;
+  const ctx = getAudioCtx(); if(!ctx) return;
+  const now = ctx.currentTime;
+  const notes = [523.25, 659.25, 783.99, 1046.50];
+  notes.forEach((freq,i)=>{
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = freq;
+    const t = now + i*0.14;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.22, t+0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t+0.35);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t+0.4);
+  });
+}
+
+function startMusic(){
+  const ctx = getAudioCtx(); if(!ctx) return;
+  stopMusic();
+  musicInterval = setInterval(()=>{
+    if(!musicOn) return;
+    const now = ctx.currentTime;
+    const freq = MUSIC_SCALE[Math.floor(Math.random()*MUSIC_SCALE.length)] / 2;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.045, now+0.5);
+    gain.gain.linearRampToValueAtTime(0.0001, now+2.3);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now+2.4);
+  }, 1500);
+}
+function stopMusic(){ clearInterval(musicInterval); musicInterval = null; }
+
+function unlockAudioOnce(){
+  if(audioUnlocked) return;
+  audioUnlocked = true;
+  getAudioCtx();
+  if(musicOn) startMusic();
+}
+document.addEventListener('click', unlockAudioOnce, {once:true});
+
+function updateSoundToggleUI(){
+  document.getElementById('sound-toggle').textContent = (soundOn ? '🔊' : '🔇') + ' Sonido';
+}
+function updateMusicToggleUI(){
+  document.getElementById('music-toggle').textContent = (musicOn ? '🎵' : '🔇') + ' Música';
+}
+document.getElementById('sound-toggle').addEventListener('click', ()=>{
+  soundOn = !soundOn;
+  updateSoundToggleUI();
+  if(soundOn) playCoin();
+});
+document.getElementById('music-toggle').addEventListener('click', ()=>{
+  musicOn = !musicOn;
+  updateMusicToggleUI();
+  if(musicOn){ getAudioCtx(); startMusic(); } else { stopMusic(); }
+});
+updateSoundToggleUI();
+updateMusicToggleUI();
+
+function renderPalette(coinsEl, billsEl, onClick, stockMap){
+  coinsEl.innerHTML = ''; billsEl.innerHTML = '';
+  DENOM_INFO.forEach(d=>{
+    const btn = document.createElement('button');
+    const disabled = stockMap ? stockMap[d.value] <= 0 : false;
+    btn.className = `money-btn ${d.type} ${d.cls}` + (disabled ? ' disabled' : '');
+    btn.disabled = disabled;
+    const label = stockMap ? `<small>x${stockMap[d.value]}</small>` : `<small>${d.type==='coin'?'moneda':'billete'}</small>`;
+    btn.innerHTML = `<span>${fmt(d.value)}</span>${label}`;
+    btn.addEventListener('click', ()=>{
+      if(d.type === 'coin') playCoin(); else playBill();
+      onClick(d.value);
+    });
+    (d.type==='coin' ? coinsEl : billsEl).appendChild(btn);
+  });
+}
+
+function renderTray(trayEl, arr, onRemove){
+  if(arr.length === 0){ trayEl.innerHTML = '<span class="tray-empty">Vacío…</span>'; return; }
+  trayEl.innerHTML = '';
+  arr.forEach((v,i)=>{
+    const d = DENOM_INFO.find(x=>x.value===v);
+    const item = document.createElement('div');
+    item.className = `tray-item ${d.cls} ${d.type==='bill'?'bill-shape':''}`;
+    item.textContent = v>=1000 ? (v/1000)+'k' : v;
+    item.title = 'Quitar ' + fmt(v);
+    item.addEventListener('click', ()=> onRemove(i));
+    trayEl.appendChild(item);
+  });
+}
+
+function hintDenomFor(remaining, stockMap){
+  const candidates = [...DENOM_INFO].sort((a,b)=>b.value-a.value)
+    .filter(d => d.value <= remaining && (!stockMap || stockMap[d.value] > 0));
+  return candidates[0];
+}
+
+// ---------- Timer ----------
+function startTimer(){
+  clearInterval(timerHandle);
+  timerSeconds = 0;
+  updateTimerUI();
+  timerHandle = setInterval(()=>{ timerSeconds++; updateTimerUI(); }, 1000);
+}
+function stopTimer(){ clearInterval(timerHandle); }
+function updateTimerUI(){
+  const m = String(Math.floor(timerSeconds/60)).padStart(2,'0');
+  const s = String(timerSeconds%60).padStart(2,'0');
+  document.getElementById('timer-val').textContent = m+':'+s;
+}
+
+// ---------- Scoreboard ----------
+function updateScoreUI(){ document.getElementById('score-val').textContent = score; }
+function updateLevelUI(){
+  document.getElementById('level-num').textContent = level;
+  document.getElementById('level-name').textContent = LEVELS[level-1].name;
+  document.getElementById('round-progress').textContent = roundsDoneInLevel + '/' + ROUNDS_PER_LEVEL;
+}
+
+// ---------- Round success / progression ----------
+function onRoundSuccess(msg){
+  score += 10;
+  updateScoreUI();
+  setFeedback(msg || '¡Correcto! 🎉', 'good');
+  playFanfare();
+  launchConfetti();
+  stopTimer();
+  roundsDoneInLevel++;
+  updateLevelUI();
+  setTimeout(()=>{
+    if(roundsDoneInLevel >= ROUNDS_PER_LEVEL){
+      if(level < 4) showLevelUpModal(); else showGameCompleteModal();
+    } else {
+      newRound();
+    }
+  }, 1400);
+}
+
+function showModal(title, message, buttonText, onClick){
+  const overlay = document.getElementById('modal-overlay');
+  overlay.innerHTML = `<div class="modal-box">
+      <div class="modal-emoji">🌟</div>
+      <h2>${title}</h2>
+      <p>${message}</p>
+      <button class="action-btn btn-check" id="modal-btn">${buttonText}</button>
+    </div>`;
+  overlay.style.display = 'flex';
+  document.getElementById('modal-btn').onclick = ()=>{ overlay.style.display = 'none'; onClick(); };
+}
+
+function showLevelUpModal(){
+  const phrase = MOTIVATIONAL_PHRASES[Math.floor(Math.random()*MOTIVATIONAL_PHRASES.length)];
+  const next = LEVELS[level];
+  showModal('¡Nivel superado! 🎉', phrase + '<br><br>Siguiente nivel: <b>' + next.name + '</b>', 'Ir al nivel ' + (level+1), ()=> startLevel(level+1));
+}
+
+function showGameCompleteModal(){
+  const phrase = MOTIVATIONAL_PHRASES[Math.floor(Math.random()*MOTIVATIONAL_PHRASES.length)];
+  showModal('¡Completaste el juego! 🏆', phrase + '<br><br>Puntaje final: <b>' + score + '</b>', 'Jugar de nuevo', ()=> startLevel(1));
+}
+
+function startLevel(lvl){
+  level = lvl;
+  roundsDoneInLevel = 0;
+  updateLevelUI();
+  newRound();
+}
+
+function newRound(){
+  if(level===1) setupLevel1();
+  else if(level===2) setupLevel2();
+  else if(level===3) setupLevel3();
+  else if(level===4) setupLevel4();
+  startTimer();
+}
+
+function launchConfetti(){
+  const layer = document.createElement('div');
+  layer.className = 'confetti';
+  const emojis = ['🎉','⭐','💰','🎊','✨'];
+  for(let i=0;i<24;i++){
+    const s = document.createElement('span');
+    s.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    s.style.left = Math.random()*100 + '%';
+    s.style.animationDuration = (1.5 + Math.random()*1.5) + 's';
+    s.style.fontSize = (1 + Math.random()*1.2) + 'rem';
+    layer.appendChild(s);
+  }
+  document.body.appendChild(layer);
+  setTimeout(()=> layer.remove(), 3200);
+}
+
+// ================= LEVEL 1: Representa la cifra =================
+function setupLevel1(){
+  round = { target: randMultipleOf10(100, 9990), tray: [] };
+  renderLevel1();
+}
+function renderLevel1(){
+  content().innerHTML = `
+    <div class="card target-box">
+      <div class="target-label">Debes juntar exactamente:</div>
+      <div class="target-amount">${fmt(round.target)}</div>
+      <div class="total-row">Llevas: <span id="total-amount">${fmt(sum(round.tray))}</span></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">🪙 Monedas</div><div class="money-grid" id="coins-grid"></div>
+      <div class="section-title">💵 Billetes</div><div class="money-grid" id="bills-grid"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">Tu montón de dinero (clic para quitar)</div>
+      <div class="tray" id="tray"></div>
+      <div class="actions">
+        <button class="action-btn btn-check" id="btn-check">✅ Comprobar</button>
+        <button class="action-btn btn-clear" id="btn-clear">🧹 Limpiar</button>
+        <button class="action-btn btn-hint" id="btn-hint">💡 Pista</button>
+      </div>
+    </div>`;
+  renderPalette(document.getElementById('coins-grid'), document.getElementById('bills-grid'), v=>{ round.tray.push(v); renderLevel1(); });
+  renderTray(document.getElementById('tray'), round.tray, i=>{ round.tray.splice(i,1); renderLevel1(); });
+  document.getElementById('btn-check').onclick = ()=>{
+    const total = sum(round.tray);
+    if(total === round.target) onRoundSuccess('¡Correcto! Armaste ' + fmt(round.target));
+    else if(total > round.target) setFeedback('Te pasaste por ' + fmt(total-round.target) + '. Quita algo.', 'bad');
+    else setFeedback('Te falta ' + fmt(round.target-total) + '.', 'bad');
+  };
+  document.getElementById('btn-clear').onclick = ()=>{ round.tray = []; renderLevel1(); };
+  document.getElementById('btn-hint').onclick = ()=>{
+    const remaining = round.target - sum(round.tray);
+    if(remaining <= 0){ setFeedback(remaining===0 ? '¡Tienes el monto exacto! Comprueba.' : 'Te pasaste, quita algo.', remaining===0?'good':'bad'); return; }
+    const c = hintDenomFor(remaining);
+    if(c) setFeedback('Pista: agrega ' + fmt(c.value), '');
+  };
+}
+
+// ================= LEVEL 2: Cliente paga la compra =================
+function setupLevel2(){
+  round = {
+    product: PRODUCTS[Math.floor(Math.random()*PRODUCTS.length)],
+    price: randMultipleOf10(100, 9990),
+    stage: 'pay',
+    payTray: [],
+    changeTray: [],
+  };
+  renderLevel2();
+}
+function renderLevel2(){
+  const payTotal = sum(round.payTray);
+  const isChangeStage = round.stage === 'change';
+  content().innerHTML = `
+    <div class="card target-box">
+      <div class="target-label">🛒 Vas a comprar ${round.product}</div>
+      <div class="target-amount">${fmt(round.price)}</div>
+      ${!isChangeStage
+        ? `<div class="total-row">Vas pagando: <span id="total-amount">${fmt(payTotal)}</span></div>`
+        : `<div class="total-row">Pagaste ${fmt(payTotal)} · Vuelto que llevas armado: <span id="total-amount">${fmt(sum(round.changeTray))}</span></div>
+           <div style="color:#888;font-size:0.85rem;margin-top:2px;">Calcula mentalmente cuánto vuelto te deben dar</div>`}
+      <div class="feedback" id="feedback"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">🪙 Monedas</div><div class="money-grid" id="coins-grid"></div>
+      <div class="section-title">💵 Billetes</div><div class="money-grid" id="bills-grid"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">${!isChangeStage ? 'Con qué pagas (clic para quitar)' : 'Arma el vuelto que debes recibir (clic para quitar)'}</div>
+      <div class="tray" id="tray"></div>
+      <div class="actions">
+        <button class="action-btn btn-check" id="btn-check">${!isChangeStage ? '✅ Pagar' : '✅ Confirmar vuelto'}</button>
+        <button class="action-btn btn-clear" id="btn-clear">🧹 Limpiar</button>
+        <button class="action-btn btn-hint" id="btn-hint">💡 Pista</button>
+      </div>
+    </div>`;
+  const activeTray = isChangeStage ? round.changeTray : round.payTray;
+  renderPalette(document.getElementById('coins-grid'), document.getElementById('bills-grid'), v=>{ activeTray.push(v); renderLevel2(); });
+  renderTray(document.getElementById('tray'), activeTray, i=>{ activeTray.splice(i,1); renderLevel2(); });
+  document.getElementById('btn-check').onclick = ()=>{
+    if(!isChangeStage){
+      const total = sum(round.payTray);
+      if(total < round.price) setFeedback('Aún no alcanza. Te faltan ' + fmt(round.price-total) + '.', 'bad');
+      else if(total === round.price) onRoundSuccess('¡Pago exacto! Muy bien hecho.');
+      else {
+        round.stage = 'change'; round.changeTray = [];
+        renderLevel2();
+        setFeedback('¡Pagaste de más! Ahora calcula y arma el vuelto que debes recibir.', '');
+      }
+    } else {
+      const changeNeeded = payTotal - round.price;
+      const changeTotal = sum(round.changeTray);
+      if(changeTotal === changeNeeded) onRoundSuccess('¡Vuelto correcto! Sabes calcular muy bien.');
+      else if(changeTotal > changeNeeded) setFeedback('Ese vuelto es mayor al correcto. Quita algo.', 'bad');
+      else setFeedback('Aún falta vuelto. Sigue calculando.', 'bad');
+    }
+  };
+  document.getElementById('btn-clear').onclick = ()=>{ activeTray.length = 0; renderLevel2(); };
+  document.getElementById('btn-hint').onclick = ()=>{
+    if(!isChangeStage){
+      const remaining = round.price - payTotal;
+      if(remaining <= 0){ setFeedback('¡Ya te alcanza! Pulsa "Pagar".', ''); return; }
+      const c = hintDenomFor(remaining);
+      if(c) setFeedback('Pista: agrega ' + fmt(c.value), '');
+    } else {
+      setFeedback('Pista: resta lo que pagaste menos el precio del producto (' + fmt(round.price) + ').', '');
+    }
+  };
+}
+
+// ================= LEVEL 3: Comerciante da el vuelto =================
+function setupLevel3(){
+  const price = randMultipleOf10(100, 4990);
+  const options = DENOM_VALUES.filter(v => v > price);
+  const payment = options[Math.floor(Math.random()*options.length)];
+  const change = payment - price;
+  const breakdown = greedyBreakdown(change);
+  const stock = {};
+  DENOM_VALUES.forEach(v=>{
+    const need = breakdown[v] || 0;
+    stock[v] = need + Math.floor(Math.random()*2);
+  });
+  round = { price, payment, change, stock, tray: [] };
+  renderLevel3();
+}
+function renderLevel3(){
+  content().innerHTML = `
+    <div class="card target-box">
+      <div class="target-label">🏪 Eres el comerciante</div>
+      <div style="font-size:1.05rem;margin:6px 0;">Un cliente compra algo por <b>${fmt(round.price)}</b> y paga con <b>${fmt(round.payment)}</b></div>
+      <div style="color:#888;font-size:0.9rem;margin-bottom:6px;">Calcula mentalmente cuánto vuelto le corresponde y armalo con la caja</div>
+      <div class="total-row">Llevas armado: <span id="total-amount">${fmt(sum(round.tray))}</span></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">🪙 Monedas en la caja</div><div class="money-grid" id="coins-grid"></div>
+      <div class="section-title">💵 Billetes en la caja</div><div class="money-grid" id="bills-grid"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">Vuelto a entregar (clic para quitar)</div>
+      <div class="tray" id="tray"></div>
+      <div class="actions">
+        <button class="action-btn btn-check" id="btn-check">✅ Entregar vuelto</button>
+        <button class="action-btn btn-clear" id="btn-clear">🧹 Limpiar</button>
+        <button class="action-btn btn-hint" id="btn-hint">💡 Pista</button>
+      </div>
+    </div>`;
+  renderPalette(document.getElementById('coins-grid'), document.getElementById('bills-grid'), v=>{
+    if(round.stock[v] > 0){ round.stock[v]--; round.tray.push(v); renderLevel3(); }
+  }, round.stock);
+  renderTray(document.getElementById('tray'), round.tray, i=>{
+    const v = round.tray[i]; round.stock[v]++; round.tray.splice(i,1); renderLevel3();
+  });
+  document.getElementById('btn-check').onclick = ()=>{
+    const total = sum(round.tray);
+    if(total === round.change) onRoundSuccess('¡Vuelto entregado correctamente! El cliente quedó feliz.');
+    else if(total > round.change) setFeedback('Diste de más. Quita algo.', 'bad');
+    else setFeedback('Aún falta vuelto. Sigue calculando.', 'bad');
+  };
+  document.getElementById('btn-clear').onclick = ()=>{
+    round.tray.forEach(v => round.stock[v]++);
+    round.tray = [];
+    renderLevel3();
+  };
+  document.getElementById('btn-hint').onclick = ()=>{
+    setFeedback('Pista: resta lo que pagó el cliente (' + fmt(round.payment) + ') menos el precio (' + fmt(round.price) + ').', '');
+  };
+}
+
+// ================= LEVEL 4: Reparte el dinero =================
+function setupLevel4(){
+  const n = 2 + Math.floor(Math.random()*2);
+  const share = randMultipleOf10(100, 999);
+  const total = share * n;
+  const people = Array.from({length:n}, (_,i)=>({ name: 'Amigo ' + (i+1), tray: [] }));
+  round = { total, share, people, selected: 0 };
+  renderLevel4();
+}
+function renderLevel4(){
+  const distributed = round.people.reduce((a,p)=>a+sum(p.tray),0);
+  content().innerHTML = `
+    <div class="card target-box">
+      <div class="target-label">🤝 Reparte el dinero en partes iguales</div>
+      <div class="target-amount">${fmt(round.total)}</div>
+      <div style="color:#666;">entre ${round.people.length} amigos</div>
+      <div class="total-row">Repartido: <span id="total-amount">${fmt(distributed)}</span></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">Elige a quién le darás el dinero</div>
+      <div class="money-grid" id="people-row"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">🪙 Monedas</div><div class="money-grid" id="coins-grid"></div>
+      <div class="section-title">💵 Billetes</div><div class="money-grid" id="bills-grid"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">Reparto de cada amigo</div>
+      <div id="people-trays"></div>
+      <div class="actions">
+        <button class="action-btn btn-check" id="btn-check">✅ Comprobar reparto</button>
+        <button class="action-btn btn-clear" id="btn-clear">🧹 Limpiar todo</button>
+        <button class="action-btn btn-hint" id="btn-hint">💡 Pista</button>
+      </div>
+    </div>`;
+  const peopleRow = document.getElementById('people-row');
+  round.people.forEach((p,i)=>{
+    const b = document.createElement('button');
+    b.className = 'action-btn ' + (i===round.selected ? 'btn-check' : 'btn-hint');
+    b.style.opacity = i===round.selected ? 1 : 0.6;
+    b.textContent = (i===round.selected ? '👉 ' : '') + p.name + ' (' + fmt(sum(p.tray)) + ')';
+    b.onclick = ()=>{ round.selected = i; renderLevel4(); };
+    peopleRow.appendChild(b);
+  });
+  renderPalette(document.getElementById('coins-grid'), document.getElementById('bills-grid'), v=>{
+    round.people[round.selected].tray.push(v); renderLevel4();
+  });
+  const pt = document.getElementById('people-trays');
+  round.people.forEach((p,i)=>{
+    const div = document.createElement('div');
+    div.style.marginBottom = '10px';
+    div.innerHTML = `<div style="font-weight:700;margin-bottom:4px;">${p.name}: <span>${fmt(sum(p.tray))}</span></div>`;
+    const trayDiv = document.createElement('div');
+    trayDiv.className = 'tray';
+    renderTray(trayDiv, p.tray, idx=>{ p.tray.splice(idx,1); renderLevel4(); });
+    div.appendChild(trayDiv);
+    pt.appendChild(div);
+  });
+  document.getElementById('btn-check').onclick = ()=>{
+    const shares = round.people.map(p=>sum(p.tray));
+    const allEqual = shares.every(s=>s===round.share);
+    const totalOK = shares.reduce((a,b)=>a+b,0) === round.total;
+    if(allEqual && totalOK) onRoundSuccess('¡Repartiste el dinero de forma justa! 🎉');
+    else {
+      const idxWrong = shares.findIndex(s=>s !== round.share);
+      if(idxWrong >= 0){
+        const diff = round.share - shares[idxWrong];
+        setFeedback(round.people[idxWrong].name + (diff>0 ? ' necesita más.' : ' tiene de más.'), 'bad');
+      } else {
+        setFeedback('Revisa que todos tengan la misma cantidad.', 'bad');
+      }
+    }
+  };
+  document.getElementById('btn-clear').onclick = ()=>{ round.people.forEach(p=>p.tray=[]); renderLevel4(); };
+  document.getElementById('btn-hint').onclick = ()=>{
+    setFeedback('Pista: divide el total (' + fmt(round.total) + ') entre ' + round.people.length + ' amigos.', '');
+  };
+}
+
+// init
+updateScoreUI();
+startLevel(1);
+</script>
+</body>
+</html>
